@@ -30,19 +30,17 @@ def gen(S,s):
      b=B[:];b[i]='.';b[t]='B'if p=='b'and t>27 else'W'if p=='w'and t<4 else p
      m.append((SN[i]+SN[t],''.join(b),0))
  return c or m
-CEN={13,14,17,18}
+CEN={13,14,17,18};AD=(6,0,2,4,7,12,18,0)
 def ev(B,s):
- v=0;n=0
+ v=n=0
  for i in range(32):
   p=B[i]
   if p=='.':continue
-  n+=1;r=i//4
-  if p=='b':x=100+3*r+(8 if i in(1,2)else 0)+(4 if i in CEN else 0)
-  elif p=='w':x=-100-3*(7-r)-(8 if i in(29,30)else 0)-(4 if i in CEN else 0)
-  else:
-   x=140-(6 if i%8 in(0,7)or r in(0,7)else 0)
-   if p=='W':x=-x
-  v+=x
+  # j: the square seen from the piece's own side
+  n+=1;j=i if p in'bB'else 31-i;r=j//4;c=4*(j in CEN)
+  if p in'bw':x=100+AD[r]+4*(j in(1,2))+c
+  else:x=135+c-6*(j%8 in(0,7)or r in(0,7))
+  v+=x if p in'bB'else-x
  v+=v*(24-n)//40
  return v if s=='b'else-v
 class Stop(Exception):pass
@@ -55,7 +53,8 @@ def srch(B,s,nc,d,a,b,ply):
  M=gen(B,s)
  if not M:return ply-30000
  cap=M[0][2]
- if d<=0 and not cap:return ev(B,s)
+ # an edge fades as the 40-ply no-capture draw nears: the side ahead must make progress
+ if d<=0 and not cap:return ev(B,s)*(90-nc)//90
  if len(M)>1 or d>0:d-=1
  k=B+s+chr(48+max(0,nc-20));e=TT.get(k);bm=None
  if e:
@@ -89,7 +88,7 @@ def think(B,s,nc,legal):
   except Stop:break
   if nodes>BUD or abs(a)>20000:break
  return best
-B0=BUD=int(os.environ.get('BUD','8000'))
+B0=BUD=int(os.environ.get('BUD','16000'))
 def main():
  u=U.urlparse(os.environ['MAKEFUN_ENV_URL']);h=C.HTTPConnection(u.hostname,u.port,timeout=60)
  base=u.path.rstrip('/')
